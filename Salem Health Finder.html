@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Salem Health Finder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A directory of hospitals, pharmacies and blood banks in Salem, Tamil Nadu, with emergency numbers, map directions and a volunteer blood donor list. Search by name or area, filter donors by blood group, or add yourself as a donor.">
+<style>
+/* Layout: emergency strip, tabs, one search row, card grid */
+:root{--bg:#f3f7f6;--card:#fff;--fg:#10262b;--mute:#51676b;--line:#d5e2e0;--accent:#0b6e6e;--on:#fff;--red:#b3172f;--redbg:#fdecee;--warn:#8a5200}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1618;--card:#132225;--fg:#e6f0ef;--mute:#9db3b5;--line:#27393d;--accent:#4cc3bd;--on:#06201f;--red:#ff8b98;--redbg:#33161b;--warn:#f0b45c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1618;--card:#132225;--fg:#e6f0ef;--mute:#9db3b5;--line:#27393d;--accent:#4cc3bd;--on:#06201f;--red:#ff8b98;--redbg:#33161b;--warn:#f0b45c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 "Figtree",system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 30px/1.15 "Sora",system-ui,sans-serif;margin:0}
+h3{font-size:16px;margin:0;line-height:1.35}
+p{margin:0}.mute{color:var(--mute)}
+.sos{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;padding:12px;background:var(--redbg);border-radius:10px}
+.sos div{flex:1 1 140px;color:var(--red)}
+.sos b{font:700 26px "Sora",sans-serif;display:block}
+nav,.row,.acts{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn,input,select{font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);padding:8px 12px}
+button,.btn{cursor:pointer;text-decoration:none;font-weight:600}
+.btn.main,button.main,nav button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{margin:14px 0}.row input[type=search]{flex:1 1 220px;min-width:0}
+#list,#donors{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.num{font:700 18px "Sora",sans-serif;font-variant-numeric:tabular-nums;user-select:all}
+.acts{margin-top:auto}
+.tag{font-size:12px;font-weight:600;color:var(--accent)}.tag.old{color:var(--warn)}
+.bg{font:700 22px "Sora",sans-serif;color:var(--red)}
+form{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+form label{display:grid;gap:4px;font-weight:600;min-width:0}
+form label.full,form .full{grid-column:1/-1}
+form label.check{display:flex;gap:8px;font-weight:400;align-items:flex-start}
+footer{margin-top:28px;border-top:1px solid var(--line);padding-top:14px;font-size:13px;color:var(--mute)}
+footer a{color:var(--accent)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Sora:wght@700&display=swap">
+<main>
+<h1>Salem Health Finder</h1>
+<p class="mute">Hospitals, pharmacies and blood help in Salem, Tamil Nadu. Listings gathered 26 December 2026. Call before you travel.</p>
+<div class="sos">
+<div><b>108</b>Ambulance</div><div><b>112</b>Any emergency</div><div><b>104</b>Health helpline</div>
+</div>
+<nav aria-label="Sections">
+<button data-t="h" aria-pressed="true">Hospitals</button>
+<button data-t="p" aria-pressed="false">Pharmacies</button>
+<button data-t="b" aria-pressed="false">Blood banks</button>
+<button data-t="d" aria-pressed="false">Blood donors</button>
+</nav>
+
+<section id="places">
+<div class="row">
+<input type="search" id="q" placeholder="Search name or area" aria-label="Search name or area">
+<select id="area" aria-label="Area"></select>
+<a class="btn main" id="near" target="_blank" rel="noopener"></a>
+</div>
+<p class="mute" id="note" style="margin-bottom:12px"></p>
+<div id="list"></div>
+</section>
+
+<section id="donorSec" hidden>
+<p class="row mute">Volunteers add themselves here. Entries are not verified, and everyone who can open this page and sign in can see your name and phone number.</p>
+<p id="status" class="row">Loading the donor list…</p>
+<form id="form" hidden>
+<label>Name<input id="name" required maxlength="50" autocomplete="name"></label>
+<label>Blood group<select id="group" required></select></label>
+<label>Area in Salem<input id="darea" required maxlength="50"></label>
+<label>Mobile number<input id="phone" required inputmode="tel" pattern="[0-9+ \-]{10,16}" maxlength="16"></label>
+<label>Last donation (leave blank if never)<input id="last" type="date"></label>
+<label class="check full"><input type="checkbox" id="ok" required><span>I am 18 or older and agree to show these details to people who open this page.</span></label>
+<div class="full row" style="margin:0"><button class="main" id="save">Save my donor entry</button><button type="button" id="del" hidden>Remove my entry</button><span id="msg" role="status"></span></div>
+</form>
+<div class="row">
+<label for="need">Patient's blood group</label>
+<select id="need"></select>
+</div>
+<p class="mute" style="margin-bottom:12px">Matches follow red cell compatibility. The hospital must still cross-match, and a doctor decides who can donate.</p>
+<div id="donors"></div>
+</section>
+
+<footer>
+<p>Check live blood stock on the government portal <a href="https://eraktkosh.mohfw.gov.in/" target="_blank" rel="noopener">e-RaktKosh</a>.</p>
+<p>Sources: <a href="https://salem.nic.in/public-utility-category/hospitals/" target="_blank" rel="noopener">Salem district website</a>, hospital websites (<a href="https://www.manipalhospitals.com/salem/contact-us/" target="_blank" rel="noopener">Manipal</a>, <a href="https://www.kauveryhospital.com/our-locations/salem/" target="_blank" rel="noopener">Kauvery</a>, <a href="https://srigokulamhospital.com/" target="_blank" rel="noopener">Sri Gokulam</a>, <a href="https://www.skshospital.org/" target="_blank" rel="noopener">SKS</a>), <a href="https://www.iffcotokio.co.in/health-insurance/city/salem" target="_blank" rel="noopener">IFFCO Tokio hospital list</a>, <a href="https://www.thebloodapp.com/blood-availability/tamil-nadu/salem/whole-blood" target="_blank" rel="noopener">TheBloodApp</a>, <a href="https://www.genericdrugscan.com/jan-aushadhi-stores/tamil-nadu/salem" target="_blank" rel="noopener">Jan Aushadhi list (July 2021)</a>, <a href="https://www.dialmia.com/salem/the-salem-pharmacy?l_id=12171" target="_blank" rel="noopener">Dialmia</a>.</p>
+</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const O="Official source",D="Directory listing, confirm first",J="Jan Aushadhi list of 2021, confirm first";
+// [name, area, address, phone, source, extra]
+const data={
+h:[
+["Government Mohan Kumaramangalam Medical College Hospital","Collectorate","Opposite District Collector Office, Salem 636001","0427-2210563",O,"Government hospital"],
+["Kauvery Hospital","Seelanaickenpatti","9/50 Trichy Main Road, Salem 636201","0427-2677777",O,"Ambulance: 0427-2677751"],
+["Manipal Hospital","Dalmia Board","Salem-Bangalore Highway, Vellakalpatti, Salem 636012","1800 102 5555",O,"Emergency department open 24/7"],
+["Sri Gokulam Speciality Hospital","Bangalore Bypass Road","202 Bangalore Bypass Road, Salem 636004","0427-2555000",O,"Emergency: 0427-2440404"],
+["SKS Hospital","Alagapuram","23 SKS Hospital Road, Alagapuram, Salem 636004","0427-4033333",O,"Ambulance: 96883 03333"],
+["Shanmuga Hospital and Salem Cancer Institute","Sarada College Road","24 Sarada College Road, Salem 636007","0427-2315293",D],
+["Dharan Hospital","Seelanaickenpatti","14 Seelanaickenpatti Bypass, Salem 636201","0427-2281599",D]],
+p:[
+["The Salem Pharmacy","Bazaar Street","70/72 Bazaar Street, near Town Police Station, Salem 636001","82200 17474",D,"Listed hours: 9 am to 11 pm"],
+...[["Hasthampatti","40 Kannakurichi Main Road, Manakkadu, 636007","96556 56097"],
+["Hasthampatti","11 Perama Nagar Main Road, near 4 Roads, 636007","93621 13938"],
+["Gugai","78 Karungalpatty Main Road, 636006","96888 83259"],
+["Agraharam","25 Chairman Rajarathinam Street, opposite Kamala Hospital, 636007","98427 11234"],
+["Town Railway Station Road","88/103 Town Railway Station Road, 636001","98427 11234"],
+["Alagapuram","6/65 A, Block 6, Then Alagapuram, 636004","96004 55443"],
+["Ammapet","54 TVK Road, 636001","98427 16007"],
+["Ammapet","566-57 TVK Road, 636003","97866 00077"],
+["Shevapet","1/3 Majith Street, 636002","86954 46674"],
+["Shevapet","139 Navalar Nedunchezhian Salai, 636002","97878 22235"],
+["Kondalampatti","34 Rangi Street, Jari Kondalampatty, 636010","94862 64614"],
+["Gorimedu","49 Gorimedu Main Road, 636008","93633 24463"]].map(a=>["Jan Aushadhi Kendra, "+a[0],a[0],a[1]+", Salem",a[2],J,"Low-cost generic medicines"])],
+b:[
+["Government Medical College Hospital Blood Bank","Collectorate","Room 109, Super Speciality Building, Government Hospital","93451 10810",D,"Another list gives 94871 10810. Hospital line: 0427-2210563"],
+["Salem Blood Centre","Omalur Main Road","53 Tamil Sangam Road, behind Anna Park, 636007","95855 00113",D],
+["Sivaramji Blood Centre (Janaseva Trust)","Omalur Main Road","Salem Polyclinic Campus, 250 Omalur Main Road","98423 20007",D],
+["KSM Blood Centre","Bangalore Bypass Road","Aishwaryam Hospital, 114/1 Bangalore Bypass Road","75980 77565",D],
+["Sri Gokulam Blood Centre","Meyyanur","3/60 Meyyanur Road","94891 45393",D],
+["Kauvery Hospital Blood Centre","Seelanaickenpatti","9/50 Trichy Main Road, 636201","91598 85600",D],
+["SKS Hospital Blood Centre","Alagapuram","50/2 Brindavan Road, Alagapuram","90806 37736",D,"Another list gives 94877 66935"],
+["Manipal Hospital Blood Bank","Dalmia Board","Vellakalpatty, Salem-Bangalore Highway","88708 53203",D],
+["S. Palaniandi Mudaliar Memorial Hospital Blood Centre","Ammapet","29 Cuddalore Main Road, Ammapet","99946 46314",D],
+["Shri Shellapha Blood Centre","Near Gandhi Stadium","239 Rajaram Nagar, 636007","98942 64333",D],
+["Kurinji Hospital Blood Centre","Reddiyur","Dr. T. J. Road, Reddiyur","94432 44774",D],
+["Maga Blood Bank","Gugai","172-2 Bathri Nagar, Gugai","94421 27222",D],
+["Salem Steel Plant Blood Bank","Mohan Nagar","Steel Plant township, Mohan Nagar","94432 65370",D]]};
+const near={h:["Hospitals near me","hospital"],p:["Pharmacies open near me","pharmacy open now"],b:["Blood banks near me","blood bank"]};
+const notes={h:"In an emergency, call 108 first.",p:"We could not confirm any 24-hour pharmacy. Use the button above to see what is open now.",b:"Stock changes by the hour. Phone the bank before sending anyone."};
+let tab="h";
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function link(cls,text,href){const a=el("a",cls,text);a.href=href;a.target="_blank";a.rel="noopener";return a}
+function copyBtn(num,node){const b=el("button","","Copy number");b.type="button";b.onclick=()=>{const fail=()=>{getSelection().selectAllChildren(node);b.textContent="Number selected"};try{navigator.clipboard.writeText(num).then(()=>b.textContent="Copied",fail)}catch(e){fail()}};return b}
+function render(){
+ const q=$("q").value.trim().toLowerCase(),ar=$("area").value;
+ const rows=data[tab].filter(r=>(!ar||r[1]===ar)&&(r[0]+" "+r[1]+" "+r[2]).toLowerCase().includes(q));
+ $("list").replaceChildren(...rows.map(([n,a,ad,ph,src,x])=>{
+  const c=el("article","card"),num=el("p","num",ph),acts=el("div","acts");
+  acts.append(link("btn main","Call","tel:"+ph.replace(/[^0-9+]/g,"")),link("btn","Directions","https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(n+", "+ad+", Salem")),copyBtn(ph,num));
+  c.append(el("h3","",n),el("p","mute",ad),num);if(x)c.append(el("p","",x));
+  c.append(el("p","tag"+(src===O?"":" old"),src),acts);return c}));
+ if(!rows.length)$("list").append(el("p","mute","No match. Clear the search or choose all areas."));
+}
+function show(t){
+ tab=t;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
+ $("donorSec").hidden=t!=="d";$("places").hidden=t==="d";if(t==="d")return;
+ $("area").replaceChildren(new Option("All areas",""),...[...new Set(data[t].map(r=>r[1]))].sort().map(a=>new Option(a)));
+ $("q").value="";$("near").textContent=near[t][0];$("near").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(near[t][1]+" near me");
+ $("note").textContent=notes[t];render();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.t));
+$("q").oninput=$("area").onchange=render;show("h");
+
+const groups=["O+","O-","A+","A-","B+","B-","AB+","AB-"];
+const can={"O-":["O-"],"O+":["O-","O+"],"A-":["O-","A-"],"A+":["O-","O+","A-","A+"],"B-":["O-","B-"],"B+":["O-","O+","B-","B+"],"AB-":["O-","A-","B-","AB-"],"AB+":groups};
+$("group").append(new Option("Choose",""),...groups.map(g=>new Option(g)));
+$("need").append(new Option("Show all donors",""),...groups.map(g=>new Option(g)));
+let donors=[],me=null,filled=false;
+function drawDonors(){
+ const n=$("need").value,rows=donors.filter(d=>!n||can[n].includes(d.group));
+ $("donors").replaceChildren(...rows.map(d=>{
+  const c=el("article","card"),ph=String(d.phone||""),num=el("p","num",ph),acts=el("div","acts");
+  acts.append(link("btn main","Call","tel:"+ph.replace(/[^0-9+]/g,"")),copyBtn(ph,num));
+  c.append(el("p","bg",String(d.group||"")),el("h3","",String(d.name||"")),el("p","mute",String(d.area||"")),num,el("p","mute",d.last?"Last donated "+String(d.last):"No previous donation given"),acts);return c}));
+ if(!rows.length)$("donors").append(el("p","mute",n?"No listed donor matches "+n+" yet. Call a blood bank.":"No donors yet. Be the first to add yourself."));
+}
+$("need").onchange=drawDonors;
+(async()=>{
+ const off=t=>{$("status").textContent=t};
+ const unavailable="The donor list isn't available in this view. Open the published page while signed in to Claude. For urgent blood needs, call a blood bank.";
+ const db=await window.claude?.use?.("db"),user=await window.claude?.use?.("user");
+ if(!db||!user)return off(unavailable);
+ me=await user.id();
+ db.collection("donors").onSnapshot(s=>{
+  $("status").hidden=true;
+  donors=s.docs.map(x=>({...x.data(),id:x.id}));drawDonors();
+  const mine=donors.find(d=>d.id===me);
+  if(me){$("form").hidden=false;$("del").hidden=!mine;
+   if(mine&&!filled){filled=true;for(const[k,i]of[["name","name"],["group","group"],["area","darea"],["phone","phone"],["last","last"]])$(i).value=mine[k]||"";$("ok").checked=true}}
+ },()=>{$("status").hidden=false;off("The donor list could not load. Reload the page to try again.")});
+ const fail=e=>{$("msg").textContent=e?.code==="permission_denied"?"You have view-only access. Ask the page owner for permission to add entries.":"Could not save. Please try again."};
+ $("form").onsubmit=async e=>{e.preventDefault();$("save").disabled=true;
+  try{await db.doc("donors/"+me).set({name:$("name").value.trim(),group:$("group").value,area:$("darea").value.trim(),phone:$("phone").value.trim(),last:$("last").value});filled=true;$("msg").textContent="Saved"}catch(x){fail(x)}
+  $("save").disabled=false};
+ $("del").onclick=async()=>{try{await db.doc("donors/"+me).delete();$("form").reset();$("msg").textContent="Removed"}catch(x){fail(x)}};
+})();
+</script>
+</body></html>
